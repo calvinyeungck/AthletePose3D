@@ -190,8 +190,11 @@ if __name__ == "__main__":
     keypoint_data = np_keypoint_data[0]
     
     # Map the keypoint data to pose format
-    # Pose mapping option "Human3.6M_RM" or "COCO_RM" for running for the rest "Human3.6M" or "COCO"
-    joint_names, marker_idxs = mp.load_rig_mapping(rig_path, "Human3.6M", get_marker_labels(json_path)) 
+    with open(json_path, "r") as f:
+        meta = json.load(f)
+    dataset = "Human3.6M"  # "Human3.6M" or "COCO"
+    rig_name = f"{dataset}_RM" if meta.get("type") == "rm" else dataset
+    joint_names, marker_idxs = mp.load_rig_mapping(rig_path, rig_name, meta["keypoint_name"])
     keypoint_data = mp.apply_rig_format(keypoint_data, joint_names, marker_idxs)
 
     # Get the camera parameters
@@ -202,9 +205,9 @@ if __name__ == "__main__":
     ret, frame = cap.read()
 
     # Project the 2D keypoints
-    projected_keypoints = get_project_2d(keypoint_data, cam_param)
-    # Project the 2D keypoints, the dataset option are "Human3.6M" or "COCO"
-    frame_2d = vis.show2Dpose(projected_keypoints, frame, unique_color=False, dataset="Human3.6M")
+    rotate = bool(meta.get("rotation_ccw_90", False))
+    projected_keypoints = get_project_2d(keypoint_data, cam_param, rotate=rotate, img_height=frame.shape[0])
+    frame_2d = vis.show2Dpose(projected_keypoints, frame, unique_color=False, dataset=dataset)
 
     # Save the frame
     cv2.imwrite("example.png", frame_2d)
